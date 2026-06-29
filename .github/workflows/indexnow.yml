@@ -1,9 +1,9 @@
 name: IndexNow Ping
 
-# 배포 브랜치에 글(페이지)이 올라가면 Bing·Naver에 즉시 색인 통보
+# main 에 글(페이지)이 올라가면 Bing·Naver에 즉시 색인 통보
 on:
   push:
-    branches: [claude/youthful-ptolemy-vc9zk4]
+    branches: [main]
     paths:
       - "**/index.html"
       - "sitemap.xml"
