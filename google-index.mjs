@@ -18,7 +18,7 @@
 import { promises as fs } from "node:fs";
 import crypto from "node:crypto";
 
-const siteUrl = "https://suwon-massage.pages.dev";
+const siteUrl = "https://suwon-massage.netlify.app";
 
 const args = process.argv.slice(2);
 const dry = args.includes("--dry");

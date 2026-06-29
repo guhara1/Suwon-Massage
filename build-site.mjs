@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
 
 /* ===================== 1. 기본 값 ===================== */
-const siteUrl = "https://suwon-massage.pages.dev";
+const siteUrl = "https://suwon-massage.netlify.app";
 const brand = "세븐록 마사지";
 const brandEn = "SEVENROCK";
 const phone = "0508-202-4743";

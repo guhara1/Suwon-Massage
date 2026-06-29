@@ -5,15 +5,15 @@
  * 사용법:
  *   node indexnow.mjs              # sitemap.xml 의 전체 URL 제출
  *   node indexnow.mjs /suwon/paldal-gu/ingye-dong/   # 특정 경로만 제출
- *   node indexnow.mjs https://suwon-massage.pages.dev/course/aroma/
+ *   node indexnow.mjs https://suwon-massage.netlify.app/course/aroma/
  *   node indexnow.mjs --dry        # 실제 전송 없이 제출 대상만 출력
  *
  * 전제: 키 파일(<key>.txt)이 배포된 사이트 루트에 노출되어 있어야 합니다.
  */
 import { promises as fs } from "node:fs";
 
-const siteUrl = "https://suwon-massage.pages.dev";
-const host = "suwon-massage.pages.dev";
+const siteUrl = "https://suwon-massage.netlify.app";
+const host = "suwon-massage.netlify.app";
 const key = "4f3765781ec57f6460f12aff064f67da";
 const keyLocation = `${siteUrl}/${key}.txt`;
 

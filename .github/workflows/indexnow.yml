@@ -1,9 +1,9 @@
 name: IndexNow Ping
 
-# main 에 글(페이지)이 올라가면 Bing·Naver에 즉시 색인 통보
+# 배포 브랜치에 글(페이지)이 올라가면 Bing·Naver에 즉시 색인 통보
 on:
   push:
-    branches: [main]
+    branches: [claude/youthful-ptolemy-vc9zk4]
     paths:
       - "**/index.html"
       - "sitemap.xml"
@@ -21,15 +21,15 @@ jobs:
         with:
           node-version: "22"
 
-      # Cloudflare Pages 배포가 끝나 키 파일·새 페이지가 라이브가 될 때까지 대기
-      - name: Wait for Cloudflare Pages deploy
+      # Netlify 배포가 끝나 키 파일·새 페이지가 라이브가 될 때까지 대기
+      - name: Wait for Netlify deploy
         run: sleep 120
 
       # 이번 푸시에서 바뀐 페이지 URL만 추출 (없으면 전체 sitemap 제출)
       - name: Compute changed page URLs
         id: urls
         run: |
-          SITE='https://suwon-massage.pages.dev'
+          SITE='https://suwon-massage.netlify.app'
           BASE='${{ github.event.before }}'
           if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
             echo "args=" >> "$GITHUB_OUTPUT"; exit 0

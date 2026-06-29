@@ -5,7 +5,7 @@
 
 - 상호: **세븐록 마사지**
 - 예약 문의: **0508-202-4743**
-- 임시 도메인: `https://sevenrock-massage.pages.dev` (커스텀 도메인 연결 후 교체)
+- 임시 도메인: `https://suwon-massage.netlify.app` (커스텀 도메인 연결 후 교체)
 
 ## 빌드
 
@@ -68,7 +68,7 @@ const naverVerify / googleVerify  // 검색엔진 인증 코드
 ## 배포
 
 ```text
-GitHub main → Cloudflare Pages 자동 배포 → 라이브 반영
+GitHub(배포 브랜치) → Netlify 자동 배포 → 라이브 반영
 ```
 
 배포 후 Search Console / Naver Search Advisor 에 sitemap 제출.
@@ -79,9 +79,9 @@ GitHub main → Cloudflare Pages 자동 배포 → 라이브 반영
 
 - **키**: `4f3765781ec57f6460f12aff064f67da`
 - **키 파일**: 루트에 `4f3765781ec57f6460f12aff064f67da.txt` (빌드 시 자동 생성, 내용은 키 그대로)
-  - 라이브 확인: `https://suwon-massage.pages.dev/4f3765781ec57f6460f12aff064f67da.txt`
-- **자동 통보**: `.github/workflows/indexnow.yml` — main 에 페이지가 푸시되면
-  Cloudflare 배포(120초 대기) 후 바뀐 페이지 URL을 IndexNow에 자동 제출 (변경분 없으면 sitemap 전체)
+  - 라이브 확인: `https://suwon-massage.netlify.app/4f3765781ec57f6460f12aff064f67da.txt`
+- **자동 통보**: `.github/workflows/indexnow.yml` — 배포 브랜치에 페이지가 푸시되면
+  Netlify 배포(120초 대기) 후 바뀐 페이지 URL을 IndexNow에 자동 제출 (변경분 없으면 sitemap 전체)
 - **수동 통보**: `indexnow.mjs`
 
 ```bash
@@ -105,7 +105,7 @@ node indexnow.mjs --dry                 # 전송 없이 대상만 확인
 설정(쓰려는 경우):
 1. Google Cloud Console → 프로젝트 생성 → **Indexing API** 사용 설정
 2. **서비스 계정** 생성 → JSON 키 다운로드
-3. Search Console → 속성 `suwon-massage.pages.dev` → 설정 → 사용자 및 권한 →
+3. Search Console → 속성 `suwon-massage.netlify.app` → 설정 → 사용자 및 권한 →
    서비스 계정 이메일(`...iam.gserviceaccount.com`)을 **소유자**로 추가
 4. GitHub → 저장소 Settings → Secrets and variables → Actions →
    **`GOOGLE_INDEXING_SA`** 에 JSON 키 파일 내용 전체를 붙여넣기
