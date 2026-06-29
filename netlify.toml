@@ -1,0 +1,13 @@
+# Netlify 배포 설정 — 빌드가 필요 없는 정적 HTML 사이트
+# 저장소 루트(index.html 위치)를 그대로 게시한다.
+[build]
+  publish = "."
+  command = ""
+
+# 보안 헤더 (선택)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
