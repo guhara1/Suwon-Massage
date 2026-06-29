@@ -534,6 +534,37 @@ section { padding: 64px 0; }
 .review-card .meta { color: var(--muted-2); font-size: 12px; }
 @media (max-width: 680px) { .review-grid { grid-template-columns: 1fr; } }
 
+/* 내부링크 — 관련 링크 모듈(본문) */
+.related-links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0 6px; }
+.related-link {
+  display: flex; flex-direction: column; gap: 3px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; text-decoration: none; transition: border-color .15s, transform .15s, background .15s;
+}
+.related-link:hover { border-color: var(--accent); background: var(--surface-2); transform: translateY(-1px); }
+.related-link .rl-title { color: var(--accent); font-weight: 700; font-size: 14px; }
+.related-link .rl-sub { color: var(--muted-2); font-size: 12px; }
+@media (max-width: 680px) { .related-links { grid-template-columns: 1fr; } }
+
+/* 내부링크 — 홈 동별 링크 클라우드 */
+.link-cloud { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.cloud-group {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+}
+.cloud-head {
+  display: inline-block; color: var(--text); font-weight: 800; font-size: 15px;
+  text-decoration: none; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.cloud-head:hover { color: var(--accent); }
+.cloud-links { display: flex; flex-wrap: wrap; gap: 7px; }
+.cloud-links a {
+  color: var(--muted); font-size: 13px; text-decoration: none;
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.cloud-links a:hover { color: var(--accent); border-color: var(--accent); background: var(--surface-2); }
+@media (max-width: 680px) { .link-cloud { grid-template-columns: 1fr; } }
+
 /* ---------- 반응형 ---------- */
 @media (max-width: 980px) {
   .article-grid { grid-template-columns: 1fr; }

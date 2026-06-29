@@ -18,8 +18,12 @@ const brandEn = "SEVENROCK";
 const phone = "0508-202-4743";
 const telHref = "tel:0508-202-4743";
 const smsHref = "sms:0508-202-4743";
-const buildDate = "2026-06-06";
-const naverVerify = "74c56f85297b96c74d6a4cf2f356e04701ba451c";
+const buildDate = "2026-06-29";
+// 네이버 사이트 인증 코드(여러 개 등록 가능 — 기존 + 신규)
+const naverVerify = [
+  "74c56f85297b96c74d6a4cf2f356e04701ba451c",
+  "5078045ba796b0bbda29aff90dc58f4be46b9647",
+];
 const googleVerify = "tLvzDmZ30YWnEXQJb7t1JHxf1OROGMjRlc_Yk5PiBkw";
 const indexNowKey = "4f3765781ec57f6460f12aff064f67da"; // IndexNow API 키 (빙·네이버 즉시 색인)
 
@@ -214,7 +218,7 @@ function footerHtml() {
 function layout({ title, description, canonicalPath, jsonLd = [], bodyContent, ogType = "website", isHome = false, noindex = false }) {
   const canonical = siteUrl + canonicalPath;
   const verifyMeta = isHome
-    ? `\n  <meta name="naver-site-verification" content="${naverVerify}">\n  <meta name="google-site-verification" content="${googleVerify}">`
+    ? `\n  ${naverVerify.map((v) => `<meta name="naver-site-verification" content="${v}">`).join("\n  ")}\n  <meta name="google-site-verification" content="${googleVerify}">`
     : "";
   const robots = noindex ? "noindex,follow" : "index,follow";
   const ld = jsonLd.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join("\n  ");
@@ -250,20 +254,70 @@ ${stickyCta}
 </html>`;
 }
 
-const websiteLd = { "@context": "https://schema.org", "@type": "WebSite", name: brand, url: siteUrl };
-const orgLd = {
-  "@context": "https://schema.org", "@type": "Organization", name: brand, url: siteUrl, telephone: phone,
-  image: `${siteUrl}/assets/og-image.svg`, description: "수원 전지역 방문 마사지 예약 안내. 건전한 웰니스/휴식 관리.",
-  contactPoint: { "@type": "ContactPoint", telephone: phone, contactType: "reservations", areaServed: "수원시", availableLanguage: "Korean" },
+const businessId = `${siteUrl}/#business`;
+const websiteLd = {
+  "@context": "https://schema.org", "@type": "WebSite", "@id": `${siteUrl}/#website`,
+  name: brand, alternateName: `${brandEn} 수원 출장마사지`, url: siteUrl, inLanguage: "ko-KR",
+  publisher: { "@id": businessId },
 };
+
+// 전체 후기 모음 (평점·후기 스키마 집계용)
+const allReviews = Object.entries(reviewsByGu).flatMap(([gu, arr]) => arr.map((r) => ({ ...r, gu })));
+function aggRating(arr) {
+  if (!arr || !arr.length) return null;
+  const avg = (arr.reduce((a, r) => a + r.s, 0) / arr.length).toFixed(1);
+  return { "@type": "AggregateRating", ratingValue: avg, reviewCount: String(arr.length), bestRating: "5", worstRating: "1" };
+}
+function reviewerName(m) {
+  const parts = String(m).split("·");
+  return (parts[parts.length - 1] || "고객").trim();
+}
+function reviewLdList(arr) {
+  return (arr || []).map((r) => ({
+    "@type": "Review",
+    author: { "@type": "Person", name: reviewerName(r.m) },
+    reviewRating: { "@type": "Rating", ratingValue: String(r.s), bestRating: "5", worstRating: "1" },
+    reviewBody: r.t,
+    itemReviewed: { "@type": "LocalBusiness", "@id": businessId, name: brand },
+  }));
+}
+// 코스별 기본 요금을 Offer 스키마로
+function priceOffers() {
+  return PRICES.map((c) => ({
+    "@type": "Offer", name: `${brand} ${c.t}`, price: c.p.replace(/,/g, ""), priceCurrency: "KRW",
+    description: c.desc, availability: "https://schema.org/InStock", url: `${siteUrl}/course/price/`,
+  }));
+}
+// 사업장(LocalBusiness) — 평점/후기/요금 옵션
+function businessLd({ rating, reviews } = {}) {
+  const o = {
+    "@context": "https://schema.org", "@type": ["LocalBusiness", "HealthAndBeautyBusiness"], "@id": businessId,
+    name: brand, alternateName: brandEn, url: siteUrl, telephone: phone, image: `${siteUrl}/assets/og-image.svg`,
+    description: "수원 전지역 방문 마사지 예약 안내. 건전한 웰니스/휴식 관리.",
+    priceRange: "₩₩", currenciesAccepted: "KRW", paymentAccepted: "현금, 계좌이체, 카드",
+    address: { "@type": "PostalAddress", addressLocality: "수원시", addressRegion: "경기도", addressCountry: "KR" },
+    areaServed: suwonGu.map((g) => ({ "@type": "City", name: `수원시 ${g.name}` })),
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      opens: "00:00", closes: "23:59",
+    },
+    contactPoint: { "@type": "ContactPoint", telephone: phone, contactType: "reservations", areaServed: "수원시", availableLanguage: "Korean" },
+    makesOffer: priceOffers(),
+  };
+  if (rating) o.aggregateRating = rating;
+  if (reviews && reviews.length) o.review = reviews;
+  return o;
+}
 function faqLd(faqs) {
   return { "@context": "https://schema.org", "@type": "FAQPage",
     mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
 }
-function serviceLd({ name, description, url, areaServed }) {
+function serviceLd({ name, description, url, areaServed, rating }) {
   const o = { "@context": "https://schema.org", "@type": "Service", serviceType: name, name, description, url,
-    provider: { "@type": "Organization", name: brand, telephone: phone, url: siteUrl } };
-  if (areaServed) o.areaServed = areaServed;
+    provider: { "@type": "LocalBusiness", "@id": businessId, name: brand, telephone: phone, url: siteUrl },
+    areaServed: areaServed || "수원시", offers: priceOffers() };
+  if (rating) o.aggregateRating = rating;
   return o;
 }
 function breadcrumbLd(items) {
@@ -297,6 +351,24 @@ function sidebar(extra = "") {
   </aside>`;
 }
 const list = (arr) => `<ul>${arr.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+
+// 내부링크 강화 — 롱테일 관련 링크 모듈(본문 삽입용)
+function relatedBlock(title, items) {
+  return `
+        <h2>${title}</h2>
+        <div class="related-links">
+          ${items.map((it) => `<a class="related-link" href="${it.href}"><span class="rl-title">${it.label}</span>${it.sub ? `<span class="rl-sub">${it.sub}</span>` : ""}</a>`).join("\n          ")}
+        </div>`;
+}
+// 홈: 수원 전 동(롱테일) 링크 클라우드
+function dongCloud() {
+  return suwonGu.map((g) => `<div class="cloud-group">
+          <a class="cloud-head" href="/suwon/${g.slug}/">${g.name} 출장마사지</a>
+          <div class="cloud-links">
+            ${g.dongs.map((d) => `<a href="/suwon/${g.slug}/${d.slug}/">${d.name} 출장마사지</a>`).join("\n            ")}
+          </div>
+        </div>`).join("\n        ");
+}
 
 // 코스별 기본 요금 (한 곳에서 관리)
 const PRICES = [
@@ -424,6 +496,15 @@ function buildHome() {
     </div>
   </section>
 
+  <section id="dong-links">
+    <div class="wrap">
+      <div class="section-head"><span class="kicker">LOCAL</span><h2>지역별 출장마사지 바로가기</h2><p>수원 4개 구 29개 동 전 지역으로 방문합니다. 우리 동을 선택하면 생활권·방문 조건·자주 묻는 질문을 바로 확인할 수 있습니다.</p></div>
+      <div class="link-cloud">
+        ${dongCloud()}
+      </div>
+    </div>
+  </section>
+
   <section id="how">
     <div class="wrap">
       <div class="section-head"><span class="kicker">HOW IT WORKS</span><h2>예약문의 바로가기</h2><p>예약부터 마무리까지 절차가 간단합니다. 처음이라도 상담을 통해 편안하게 진행됩니다.</p></div>
@@ -466,7 +547,7 @@ function buildHome() {
   return layout({
     title: `수원 출장마사지 예약 안내 | ${brand}`,
     description: `수원 출장마사지 예약 안내. ${brand}가 장안·권선·팔달·영통 전 지역으로 방문합니다. 24시간 예약 상담.`,
-    canonicalPath: "/", isHome: true, jsonLd: [websiteLd, orgLd], bodyContent: body,
+    canonicalPath: "/", isHome: true, jsonLd: [websiteLd, businessLd({ rating: aggRating(allReviews) })], bodyContent: body,
   });
 }
 
@@ -527,7 +608,7 @@ function buildSuwonMain() {
     description: "수원 장안·권선·팔달·영통 출장마사지 예약 안내. 코스, 이용시간, 방문 가능 지역, 예약 전 확인사항을 확인하세요.",
     canonicalPath: "/suwon/", h1: "수원 출장마사지 예약 안내", lead: `${brand}는 수원 장안·권선·팔달·영통 전 지역으로 방문합니다.`,
     proseHtml: prose, crumbs, sideExtra,
-    jsonLd: [serviceLd({ name: "수원 출장마사지", description: "수원 전지역 방문 마사지 예약 안내", url: `${siteUrl}/suwon/`, areaServed: "수원시" }), faqLd(faqs)],
+    jsonLd: [businessLd({ rating: aggRating(allReviews) }), serviceLd({ name: "수원 출장마사지", description: "수원 전지역 방문 마사지 예약 안내", url: `${siteUrl}/suwon/`, areaServed: "수원시", rating: aggRating(allReviews) }), faqLd(faqs)],
   });
 }
 
@@ -568,6 +649,12 @@ function buildGu(g) {
 
         <h2>${g.name} 출장마사지 자주 묻는 질문</h2>
         ${faqBlock(g.faq)}
+        ${relatedBlock(`수원 ${g.name} 출장마사지 관련 안내`, [
+          { href: `/reviews/${g.slug}/`, label: `${g.name} 출장마사지 후기`, sub: "이용 후기·평점 보기" },
+          ...courses.slice(0, 3).map((c) => ({ href: `/course/${c.slug}/`, label: `${g.name} ${c.name}`, sub: c.short.slice(0, 20) })),
+          { href: "/course/price/", label: `${g.name} 출장마사지 요금`, sub: "코스별 가격 안내" },
+          ...suwonGu.filter((x) => x.slug !== g.slug).map((x) => ({ href: `/suwon/${x.slug}/`, label: `${x.name} 출장마사지`, sub: "수원 다른 지역" })),
+        ])}
 
         <h2>예약 문의</h2>
         <p>${g.name} 예약은 전화(${phone}) 또는 문자로 동·건물 정보와 희망 시간을 알려주시면 가능한 일정을 안내드립니다. 더 자세한 지역 안내가 필요하시면 위의 동별 페이지를 확인하세요.</p>`;
@@ -580,7 +667,7 @@ function buildGu(g) {
     description: `${g.name} 출장마사지. ${g.dongs.map((d) => d.name).slice(0, 3).join("·")} 등 수원 ${g.name} 생활권별 방문 마사지 예약 안내.`,
     h1: `${g.name} 출장마사지 예약 안내`, lead: g.intro,
     proseHtml: prose, crumbs, sideExtra,
-    jsonLd: [serviceLd({ name: `${g.name} 출장마사지`, description: g.intro, url: `${siteUrl}/suwon/${g.slug}/`, areaServed: `수원시 ${g.name}` }), faqLd(g.faq)],
+    jsonLd: [serviceLd({ name: `${g.name} 출장마사지`, description: g.intro, url: `${siteUrl}/suwon/${g.slug}/`, areaServed: `수원시 ${g.name}`, rating: aggRating(reviewsByGu[g.slug]) }), faqLd(g.faq)],
   });
 }
 
@@ -623,6 +710,13 @@ function buildDong(g, d) {
 
         <h2>${d.name}에서 자주 묻는 질문</h2>
         ${faqBlock(d.faqs)}
+        ${relatedBlock(`${d.name} 출장마사지와 함께 보면 좋은 안내`, [
+          { href: `/suwon/${g.slug}/`, label: `${g.name} 출장마사지`, sub: `${g.name} 전체 생활권 안내` },
+          { href: `/reviews/${g.slug}/`, label: `${g.name} 출장마사지 후기`, sub: "실제 이용 후기·평점" },
+          ...others.slice(0, 3).map((x) => ({ href: `/suwon/${g.slug}/${x.slug}/`, label: `${x.name} 출장마사지`, sub: `${g.name} 인근 지역` })),
+          { href: "/course/", label: `${d.name}에서 받는 코스안내`, sub: "코스별 진행 방식" },
+          { href: "/reservation/", label: `${d.name} 출장마사지 예약방법`, sub: "예약 절차·시간 안내" },
+        ])}
 
         <h2>예약문의</h2>
         <p>${g.name} ${d.name} 출장마사지 예약은 전화(${phone}) 또는 문자로 문의해주세요. 인근 ${others.slice(0, 3).map((x) => x.name).join(", ")} 등 ${g.name} 내 다른 지역도 함께 예약하실 수 있습니다.</p>`;
@@ -681,7 +775,7 @@ function buildCourseIndex() {
     title: `코스안내 | 수원 출장마사지 코스 | ${brand}`,
     description: `${brand} 코스안내. 피로 회복·아로마·스포츠·커플/가족·기업 방문 관리 코스를 확인하세요.`,
     h1: "코스안내", lead: "컨디션과 상황에 맞춰 선택할 수 있는 대표 코스입니다.",
-    proseHtml: prose, crumbs, sideExtra, jsonLd: [orgLd],
+    proseHtml: prose, crumbs, sideExtra, jsonLd: [businessLd()],
   });
 }
 
@@ -730,6 +824,11 @@ function buildCourse(c) {
 
         <h2>자주 묻는 질문</h2>
         ${faqBlock(faqs)}
+        ${relatedBlock(`수원 지역별 ${c.name}`, [
+          ...suwonGu.map((x) => ({ href: `/suwon/${x.slug}/`, label: `${x.name} ${c.name}`, sub: `${x.name} 출장마사지 안내` })),
+          { href: "/course/price/", label: `${c.name} 요금 안내`, sub: "코스별 가격" },
+          { href: "/course/guide/", label: "코스 선택 가이드", sub: "상황별 추천" },
+        ])}
 
         <h2>예약 문의</h2>
         <p>${c.name} 예약은 전화(${phone}) 또는 문자로 지역과 희망 시간을 알려주시면 안내드립니다. 가격 기준은 <a href="/course/price/">코스별 가격 안내</a>에서, 코스 선택이 고민되면 <a href="/course/guide/">코스 선택 가이드</a>에서 확인하세요.</p>`;
@@ -783,7 +882,7 @@ function buildCoursePrice() {
     title: `코스별 가격 안내 | 수원 출장마사지 요금 | ${brand}`,
     description: `수원 출장마사지 코스별 가격 안내. 60·90·120분 기준과 출장비, 정확한 요금은 예약 시 안내드립니다.`,
     h1: "코스별 가격 안내", lead: "관리 시간 기준 요금과 출장비 안내입니다.",
-    proseHtml: prose, crumbs, jsonLd: [faqLd(faqs)],
+    proseHtml: prose, crumbs, jsonLd: [businessLd(), faqLd(faqs)],
   });
 }
 
@@ -835,7 +934,7 @@ function buildCourseGuide() {
     title: `코스 선택 가이드 | 수원 출장마사지 | ${brand}`,
     description: `수원 출장마사지 코스 선택 가이드. 휴식·활동 피로·동시 관리 등 상황별 추천 코스를 안내합니다.`,
     h1: "코스 선택 가이드", lead: "상황과 컨디션에 맞는 코스를 고르는 기준입니다.",
-    proseHtml: prose, crumbs, jsonLd: [faqLd(faqs)],
+    proseHtml: prose, crumbs, jsonLd: [businessLd(), faqLd(faqs)],
   });
 }
 
@@ -888,7 +987,7 @@ function buildReservation() {
     title: `예약안내 | 수원 출장마사지 예약 방법 | ${brand}`,
     description: `수원 출장마사지 예약안내. 예약 방법, 예약 가능 시간, 방문 가능 장소, 결제·취소를 안내합니다.`,
     h1: "예약안내", lead: "예약 방법부터 결제·취소까지 한 번에 확인하세요.",
-    proseHtml: prose, crumbs, jsonLd: [faqLd(faqs)],
+    proseHtml: prose, crumbs, jsonLd: [businessLd(), faqLd(faqs)],
   });
 }
 
@@ -939,7 +1038,7 @@ function buildGuide() {
     title: `이용가이드 | 수원 출장마사지 이용 안내 | ${brand}`,
     description: `수원 출장마사지 이용가이드. 처음 이용, 방문 전 준비, 위생·안전, 관리 후 주의, 금지행위를 안내합니다.`,
     h1: "이용가이드", lead: "처음 이용하시는 분을 위한 안내와 주의사항입니다.",
-    proseHtml: prose, crumbs, jsonLd: [faqLd(faqs)],
+    proseHtml: prose, crumbs, jsonLd: [businessLd(), faqLd(faqs)],
   });
 }
 
@@ -978,7 +1077,8 @@ function buildReviewsIndex() {
     title: `고객후기 | 수원 출장마사지 이용 후기 | ${brand}`,
     description: `${brand} 수원 출장마사지 고객후기. 장안·권선·팔달·영통 구별 이용 후기를 확인하세요.`,
     h1: "고객후기", lead: "실제 이용 고객님이 남겨주신 대표 후기입니다.",
-    proseHtml: prose, crumbs, sideExtra, jsonLd: [orgLd],
+    proseHtml: prose, crumbs, sideExtra,
+    jsonLd: [businessLd({ rating: aggRating(allReviews), reviews: reviewLdList(allReviews) })],
   });
 }
 function buildReviewsGu(g) {
@@ -1016,7 +1116,8 @@ function buildReviewsGu(g) {
     title: `${g.name} 후기 | 수원 ${g.name} 출장마사지 후기 | ${brand}`,
     description: `수원 ${g.name} 출장마사지 고객후기. ${g.name} 지역 이용 후기와 이용 특징을 확인하세요.`,
     h1: `${g.name} 출장마사지 후기`, lead: `${g.name} 지역 이용 후기입니다.`,
-    proseHtml: prose, crumbs, sideExtra, jsonLd: [orgLd],
+    proseHtml: prose, crumbs, sideExtra,
+    jsonLd: [businessLd({ rating: aggRating(arr), reviews: reviewLdList(arr) })],
   });
 }
 
@@ -1062,7 +1163,7 @@ function buildCustomer() {
     title: `고객센터 | 수원 출장마사지 문의 | ${brand}`,
     description: `${brand} 고객센터. 공지사항, 자주 묻는 질문, 1:1 문의, 제휴·기업 문의를 안내합니다.`,
     h1: "고객센터", lead: "문의와 안내를 한 곳에서 확인하세요.",
-    proseHtml: prose, crumbs, jsonLd: [faqLd(faqs)],
+    proseHtml: prose, crumbs, jsonLd: [businessLd(), faqLd(faqs)],
   });
 }
 function buildPrivacy() {
@@ -1110,7 +1211,7 @@ function buildPrivacy() {
   return articlePage({
     title: `개인정보처리방침 | ${brand}`,
     description: `${brand} 개인정보처리방침. 수집 항목, 이용 목적, 보유 기간, 이용자 권리를 안내합니다.`,
-    h1: "개인정보처리방침", lead: "", proseHtml: prose, crumbs, jsonLd: [],
+    h1: "개인정보처리방침", lead: "", proseHtml: prose, crumbs, jsonLd: [businessLd()],
   });
 }
 
